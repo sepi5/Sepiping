@@ -95,7 +95,8 @@ if "suspend fun addSubscriptionFromUrl" not in s:
                 url = url,
                 enabled = true,
                 autoUpdate = true,
-                updateInterval = 1440L
+                updateInterval = 1440L,
+                allowInsecureUrl = url.startsWith("http://", true)
             )
             MmkvManager.encodeSubscription(subscriptionId, item)
 
