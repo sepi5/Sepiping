@@ -412,16 +412,13 @@ if sub_screen.exists():
 topbar = root / base / "ui/mobile/main/component/MainTopBar.kt"
 if topbar.exists():
     top = topbar.read_text(encoding="utf-8")
-    top, removed = re.subn(
-        r'            Box\\(modifier = Modifier\\.wrapContentSize\\(Alignment\\.TopEnd\\)\\) \\{\\n'
-        r'                IconButton\\(onClick = \\{ showImportMenu = true \\}\\).*?'
-        r'(?=            Box\\(modifier = Modifier\\.wrapContentSize\\(Alignment\\.TopEnd\\)\\) \\{\\n'
-        r'                IconButton\\(onClick = \\{ showMenu = true \\}\\))',
-        '',
-        top,
-        count=1,
-        flags=re.S,
-    )
+    start = top.find('            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {\n                IconButton(onClick = { showImportMenu = true })')
+    end = top.find('            Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {\n                IconButton(onClick = { showMenu = true })', start)
+    if start >= 0 and end > start:
+        top = top[:start] + top[end:]
+        removed = 1
+    else:
+        removed = 0
     if removed:
         topbar.write_text(top, encoding="utf-8")
 
