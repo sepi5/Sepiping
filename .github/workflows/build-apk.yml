@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: '30.0.16248370'
-      RELEASE_TAG: v1.0.3
+      RELEASE_TAG: v1.0.4
 
     steps:
       - name: Checkout SepiPing build configuration
@@ -110,6 +110,6 @@ jobs:
             gh release upload "$RELEASE_TAG" release-files/SepiPing.apk --clobber
           else
             gh release create "$RELEASE_TAG" release-files/SepiPing.apk \
-              --title "SepiPing v1.0.3" \
-              --notes "SepiPing subscription-first onboarding with Android Keystore encrypted URL storage, hidden export-all action, redesigned dashboard, rounded server cards, purple theme and Persian branding. Debug-signed APK for installation and testing."
+              --title "SepiPing v1.0.4" \
+              --notes "SepiPing: subscription is fetched and verified before the home screen unlocks; failed or empty imports show a retryable error. New central connect dashboard, manual server selector, real-ping Smart Connect, live app traffic rates, exit IP country lookup, and hidden profile export/share controls. Debug-signed APK for installation and testing."
           fi
