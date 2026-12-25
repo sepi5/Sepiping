@@ -1,4 +1,4 @@
-name: Build SepiPing APK
+name: Build and Release SepiPing APK
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -73,7 +73,7 @@ jobs:
       - name: Brand application as SepiPing
         run: python3 tools/brand.py upstream
 
-      - name: Build debug APK
+      - name: Build installable APK
         shell: bash
         run: |
           set -euo pipefail
@@ -81,11 +81,23 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug -PNDK_VERSION="$NDK_VERSION"
+          mkdir -p ../../release-files
+          find app/build/outputs/apk -type f -name '*.apk' -exec cp {} ../../release-files/SepiPing.apk \;
+          test -s ../../release-files/SepiPing.apk
 
-      - name: Publish APK artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SepiPing-debug-apk
-          path: upstream/V2rayNG/app/build/outputs/apk/**/*.apk
+          name: SepiPing-APK
+          path: release-files/SepiPing.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1.0.0 release-files/SepiPing.apk \
+            --title "SepiPing v1.0.0" \
+            --notes "SepiPing Android APK based on the upstream v2rayNG project. Includes the upstream VPN engine and supported protocols. This build is debug-signed for direct installation and testing."
