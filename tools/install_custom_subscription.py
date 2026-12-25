@@ -179,4 +179,27 @@ if "MainAction.RefreshSepiPingSubscription ->" not in a:
     )
 activity.write_text(a, encoding="utf-8")
 
+# Do not send a restart command when the user selects a server while disconnected.
+old_select = """    private fun setSelectServer(guid: String) {
+        val selected = mainViewModel.uiState.value.selectedGuid
+        if (guid != selected) {
+            mainViewModel.updateSelectedGuid(guid)
+            LauncherManager.restartService(this)
+        }
+    }"""
+new_select = """    private fun setSelectServer(guid: String) {
+        val selected = mainViewModel.uiState.value.selectedGuid
+        if (guid != selected) {
+            mainViewModel.updateSelectedGuid(guid)
+            if (mainViewModel.uiState.value.isRunning) {
+                LauncherManager.restartService(this)
+            }
+        }
+    }"""
+if old_select in a:
+    a = a.replace(old_select, new_select, 1)
+elif new_select not in a:
+    raise SystemExit("Cannot find MainActivity.setSelectServer anchor.")
+activity.write_text(a, encoding="utf-8")
+
 print("Installed SepiPing direct subscription fetcher.")
