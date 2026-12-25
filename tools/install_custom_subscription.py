@@ -117,12 +117,22 @@ s = s.substring(0,start) + method + s.substring(end)
 vm.write_text(s, encoding="utf-8")
 
 # Route the home-screen retry button to the dedicated downloader.
-const activity = root / base / "ui/mobile/main/MainActivity.kt"
-let a = activity.read_text(encoding="utf-8")
-if "is MainAction.RefreshSepiPingSubscription ->" not in a:
-    const anchor = "            is MainAction.AddSubscriptionFromLink -> lifecycleScope.launch {\n                mainViewModel.addSubscriptionFromUrl(action.url)\n            }"
-    if (!a.includes(anchor)) throw new Error("Cannot find MainActivity subscription action anchor.")
-    a = a.replace(anchor, anchor + "\n            MainAction.RefreshSepiPingSubscription -> lifecycleScope.launch {\n                mainViewModel.refreshSepiPingSubscription()\n            }")
+activity = root / base / "ui/mobile/main/MainActivity.kt"
+a = activity.read_text(encoding="utf-8")
+if "MainAction.RefreshSepiPingSubscription ->" not in a:
+    anchor = """            is MainAction.AddSubscriptionFromLink -> lifecycleScope.launch {
+                mainViewModel.addSubscriptionFromUrl(action.url)
+            }"""
+    if anchor not in a:
+        raise SystemExit("Cannot find MainActivity subscription action anchor.")
+    a = a.replace(
+        anchor,
+        anchor + """
+            MainAction.RefreshSepiPingSubscription -> lifecycleScope.launch {
+                mainViewModel.refreshSepiPingSubscription()
+            }""",
+        1,
+    )
 activity.write_text(a, encoding="utf-8")
 
 print("Installed SepiPing direct subscription fetcher.")
