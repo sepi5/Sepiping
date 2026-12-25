@@ -60,7 +60,8 @@ fun SepiPingConnectPanel(
     modifier: Modifier = Modifier
 ) {
     val selected = servers.firstOrNull { it.guid == selectedGuid }
-    val selectedName = selected?.profile?.remarks?.ifBlank { selected.profile.server }
+    val selectedName = selected?.profile?.remarks?.takeIf { it.isNotBlank() }
+        ?: selected?.profile?.server?.takeIf { it.isNotBlank() }
         ?: "سروری انتخاب نشده"
     var menuExpanded by remember { mutableStateOf(false) }
     var uploadRate by remember { mutableLongStateOf(0L) }
