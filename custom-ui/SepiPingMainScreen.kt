@@ -143,6 +143,6 @@ fun MainScreen(
 private fun formatSepiBytes(value: Long): String {
     if (value < 1024L) return "$value B"
     if (value < 1024L * 1024L) return "%.1f KB".format(value / 1024.0)
-    if (value < 1024L * 1024L * 1024L) return "%.2f GB".format(value / (1024.0 * 1024.0))
+    if (value < 1024L * 1024L * 1024L) return "%.1f MB".format(value / (1024.0 * 1024.0))
     return "%.2f GB".format(value / (1024.0 * 1024.0 * 1024.0))
 }
