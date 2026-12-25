@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -64,6 +63,7 @@ fun SepiPingConnectPanel(
         ?: selected?.profile?.server?.takeIf { it.isNotBlank() }
         ?: "سروری انتخاب نشده"
     var menuExpanded by remember { mutableStateOf(false) }
+    var smartModeSelected by remember { mutableStateOf(false) }
     var uploadRate by remember { mutableLongStateOf(0L) }
     var downloadRate by remember { mutableLongStateOf(0L) }
     var exitLocation by remember { mutableStateOf("موقعیت پس از اتصال نمایش داده می‌شود") }
@@ -123,7 +123,7 @@ fun SepiPingConnectPanel(
                     style = MaterialTheme.typography.labelMedium
                 )
                 Text(
-                    if (isConnected) exitLocation else selectedName,
+                    if (isConnected) exitLocation else if (smartModeSelected) "اتصال هوشمند" else selectedName,
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -143,10 +143,17 @@ fun SepiPingConnectPanel(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    Text("انتخاب سرور", style = MaterialTheme.typography.labelLarge)
+                    Text(if (smartModeSelected) "اتصال هوشمند" else "انتخاب سرور", style = MaterialTheme.typography.labelLarge)
                 }
             }
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                DropdownMenuItem(
+                    text = { Text("اتصال هوشمند") },
+                    onClick = {
+                        smartModeSelected = true
+                        menuExpanded = false
+                    }
+                )
                 servers.forEach { server ->
                     DropdownMenuItem(
                         text = {
@@ -156,6 +163,7 @@ fun SepiPingConnectPanel(
                             )
                         },
                         onClick = {
+                            smartModeSelected = false
                             onSelectServer(server.guid)
                             menuExpanded = false
                         }
@@ -166,7 +174,9 @@ fun SepiPingConnectPanel(
 
         Box(contentAlignment = Alignment.Center) {
             Surface(
-                modifier = Modifier.size(116.dp).clickable(enabled = !isSmartConnecting) { onConnect() },
+                modifier = Modifier.size(116.dp).clickable(enabled = !isSmartConnecting) {
+                    if (smartModeSelected) onSmartConnect() else onConnect()
+                },
                 shape = CircleShape,
                 color = if (isConnected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                 shadowElevation = 10.dp
@@ -208,14 +218,6 @@ fun SepiPingConnectPanel(
             )
         }
 
-        Button(
-            onClick = onSmartConnect,
-            enabled = !isSmartConnecting && !isConnected && servers.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Text(if (isSmartConnecting) "در حال تست سرورها..." else "اتصال هوشمند")
-        }
     }
 }
 
