@@ -35,8 +35,14 @@ object SepiPingSubscriptionLoader {
 
         val request = Request.Builder()
             .url(url)
-            .header("User-Agent", "SepiPing-Android/1.0")
+            .header("User-Agent", item.userAgent?.takeIf { it.isNotBlank() } ?: "v2rayNG/2.4.9")
+            .header("Connection", "close")
             .header("Accept", "*/*")
+            .apply {
+                com.v2ray.ang.util.JsonUtil.parseHeadersToMap(item.requestHeaders).forEach { (key, value) ->
+                    runCatching { header(key, value) }
+                }
+            }
             .get()
             .build()
 
