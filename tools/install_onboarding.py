@@ -19,6 +19,7 @@ base = "V2rayNG/app/src/main/java/com/v2ray/ang"
 copy("custom-ui/SepiPingSecureStore.kt", base + "/util/SepiPingSecureStore.kt")
 copy("custom-ui/SepiPingWelcome.kt", base + "/ui/mobile/main/component/SepiPingWelcome.kt")
 copy("custom-ui/SepiPingConnectPanel.kt", base + "/ui/mobile/main/component/SepiPingConnectPanel.kt")
+copy("custom-ui/SepiPingMainScreen.kt", base + "/ui/mobile/main/component/MainScreen.kt")
 
 # Main action/state contract.
 contract = root / base / "ui/mobile/main/MainContract.kt"
