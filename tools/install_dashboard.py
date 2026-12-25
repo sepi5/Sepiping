@@ -5,7 +5,7 @@ import shutil
 import sys
 
 repo = Path(sys.argv[1])
-source = repo / "custom-ui/SepiPingHero.kt"
+source = Path(__file__).resolve().parent.parent / "custom-ui/SepiPingHero.kt"
 target = repo / "V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/main/component/SepiPingHero.kt"
 main = repo / "V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/main/component/MainScreen.kt"
 
