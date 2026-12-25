@@ -171,13 +171,22 @@ if "suspend fun addSubscriptionFromUrl" not in s:
     }
 
     fun smartConnect(onConnected: () -> Unit) {
-        if (currentServers().isEmpty()) {
-            _uiState.update { it.copy(smartConnectError = "ابتدا سرورها را بارگذاری کنید.") }
-            return
+        if (_uiState.value.isSmartConnecting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSmartConnecting = true, smartConnectError = null) }
+            setupGroupTab(forceRefresh = true).join()
+            if (currentServers().isEmpty()) {
+                _uiState.update {
+                    it.copy(
+                        isSmartConnecting = false,
+                        smartConnectError = "فهرست سرورها خالی است؛ اشتراک را دوباره دریافت کنید."
+                    )
+                }
+                return@launch
+            }
+            smartConnectCallback = onConnected
+            testAllRealPing()
         }
-        smartConnectCallback = onConnected
-        _uiState.update { it.copy(isSmartConnecting = true, smartConnectError = null) }
-        testAllRealPing()
     }
 
     // ---------- Initialization ----------
