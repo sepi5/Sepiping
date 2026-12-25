@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: '30.0.16248370'
-      RELEASE_TAG: v1.0.2
+      RELEASE_TAG: v1.0.3
 
     steps:
       - name: Checkout SepiPing build configuration
@@ -78,6 +78,7 @@ jobs:
 
       - name: Apply SepiPing branded dashboard
         run: python3 tools/install_dashboard.py upstream
+          python3 tools/install_onboarding.py upstream
 
       - name: Build installable APK
         shell: bash
@@ -108,6 +109,6 @@ jobs:
             gh release upload "$RELEASE_TAG" release-files/SepiPing.apk --clobber
           else
             gh release create "$RELEASE_TAG" release-files/SepiPing.apk \
-              --title "SepiPing v1.0.2" \
-              --notes "SepiPing redesigned dashboard, rounded server cards, dedicated purple light/dark theme and Persian locale branding. VPN engine, supported protocols and subscription functionality are retained from upstream v2rayNG. Debug-signed APK for installation and testing."
+              --title "SepiPing v1.0.3" \
+              --notes "SepiPing subscription-first onboarding with Android Keystore encrypted URL storage, hidden export-all action, redesigned dashboard, rounded server cards, purple theme and Persian branding. Debug-signed APK for installation and testing."
           fi
