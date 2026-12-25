@@ -149,7 +149,12 @@ fun SepiPingConnectPanel(
             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                 servers.forEach { server ->
                     DropdownMenuItem(
-                        text = { Text(server.profile.remarks.ifBlank { server.profile.server }) },
+                        text = {
+                            Text(
+                                server.profile.remarks.takeIf { it.isNotBlank() }
+                                    ?: server.profile.server.orEmpty().ifBlank { server.guid }
+                            )
+                        },
                         onClick = {
                             onSelectServer(server.guid)
                             menuExpanded = false
