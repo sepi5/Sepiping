@@ -197,7 +197,7 @@ if "smartConnectCallback?.let" not in s:
                 if (best != null) {
                     updateSelectedGuid(best.guid)
                     _uiState.update { it.copy(isSmartConnecting = false, smartConnectError = null) }
-                    callback()
+                    withContext(Dispatchers.Main) { callback() }
                 } else {
                     _uiState.update {
                         it.copy(
