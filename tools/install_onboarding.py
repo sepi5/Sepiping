@@ -407,4 +407,46 @@ if sub_screen.exists():
     sub_screen.write_text(sub_text, encoding="utf-8")
 
 
+
+# SepiPing is a single-subscription client: remove profile import (+) and subscription group tabs.
+topbar = root / base / "ui/mobile/main/component/MainTopBar.kt"
+if topbar.exists():
+    top = topbar.read_text(encoding="utf-8")
+    top, removed = re.subn(
+        r'            Box\\(modifier = Modifier\\.wrapContentSize\\(Alignment\\.TopEnd\\)\\) \\{\\n'
+        r'                IconButton\\(onClick = \\{ showImportMenu = true \\}\\).*?'
+        r'(?=            Box\\(modifier = Modifier\\.wrapContentSize\\(Alignment\\.TopEnd\\)\\) \\{\\n'
+        r'                IconButton\\(onClick = \\{ showMenu = true \\}\\))',
+        '',
+        top,
+        count=1,
+        flags=re.S,
+    )
+    if removed:
+        topbar.write_text(top, encoding="utf-8")
+
+main_screen = root / base / "ui/mobile/main/component/MainScreen.kt"
+if main_screen.exists():
+    screen_text = main_screen.read_text(encoding="utf-8")
+    screen_text = screen_text.replace("userScrollEnabled = true,", "userScrollEnabled = false,", 1)
+    tab_block = """                        if (groups.size > 1) {
+                            GroupTabBar(
+                                groups = groups,
+                                selectedTabIndex = pagerState.currentPage.coerceIn(0, groups.lastIndex),
+                                mainViewModel = mainViewModel,
+                                onTabClick = { targetIndex ->
+                                    scope.launch {
+                                        pagerState.navigateToPageOptimized(
+                                            targetPage = targetIndex,
+                                            animateAdjacentPage = true
+                                        )
+                                    }
+                                }
+                            )
+                        }
+
+"""
+    screen_text = screen_text.replace(tab_block, "", 1)
+    main_screen.write_text(screen_text, encoding="utf-8")
+
 print("Installed verified subscription gate, retryable errors, smart-connect ping selection, central traffic dashboard and disabled export/share UI.")
