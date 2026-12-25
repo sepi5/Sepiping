@@ -21,9 +21,7 @@ object SepiPingSecureStore {
     private const val VALUE_KEY = "subscription_url"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
 
-    fun hasLink(context: Context): Boolean =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(VALUE_KEY, null).isNullOrBlank().not()
+    fun hasLink(context: Context): Boolean = readLink(context) != null
 
     fun saveLink(context: Context, value: String) {
         require(value.isNotBlank()) { "Subscription URL cannot be empty" }
