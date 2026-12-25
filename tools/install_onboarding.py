@@ -65,16 +65,24 @@ if "private var pendingSepiPingSubscriptionUpdate" not in s:
 # Existing subscription state is accepted only when the encrypted URL and at least one valid profile exist.
 if "hasSubscription = SepiPingSecureStore.hasLink(app)" not in s:
     anchor = "            selectedGroupId = getSelectedSubscriptionId(),"
-    init_expr = """            selectedGroupId = getSelectedSubscriptionId(),
-            hasSubscription = SepiPingSecureStore.hasLink(app) &&
-                MmkvManager.decodeSubscriptions().any { sub ->
-                    MmkvManager.decodeServerList(sub.guid).any { guid ->
-                        MmkvManager.decodeServerConfig(guid) != null
-                    }
-                },"""
+    init_expr = """            selectedGroupId = getSepiPingSubscriptionId() ?: getSelectedSubscriptionId(),
+            hasSubscription = SepiPingSecureStore.hasLink(app) && getSepiPingSubscriptionId() != null,"""
     if anchor not in s:
         raise SystemExit("MainViewModel initial state anchor changed.")
     s = s.replace(anchor, init_expr, 1)
+
+# Pin the app to its own single subscription, never a leftover v2rayNG/default group.
+if "private fun getSepiPingSubscriptionId()" not in s:
+    helper = """    private fun getSepiPingSubscriptionId(): String? =
+        MmkvManager.decodeSubscriptions().firstOrNull { sub ->
+            sub.subscription.remarks == "SepiPing" &&
+                MmkvManager.decodeServerList(sub.guid).any { guid ->
+                    MmkvManager.decodeServerConfig(guid) != null
+                }
+        }?.guid
+
+"""
+    s = s.replace("    // ---------- Initialization ----------", helper + "    // ---------- Initialization ----------", 1)
 
 # Add a suspend setup routine before initialize().
 if "suspend fun addSubscriptionFromUrl" not in s:
@@ -90,7 +98,8 @@ if "suspend fun addSubscriptionFromUrl" not in s:
                 throw IllegalArgumentException("لینک اشتراک معتبر نیست.")
             }
 
-            subscriptionId = Utils.getUuid()
+            subscriptionId = MmkvManager.decodeSubscriptions()
+                .firstOrNull { it.subscription.remarks == "SepiPing" }?.guid ?: Utils.getUuid()
             val item = SubscriptionItem(
                 remarks = "SepiPing",
                 url = url,
@@ -115,6 +124,10 @@ if "suspend fun addSubscriptionFromUrl" not in s:
             if (validProfiles == 0) {
                 throw IllegalStateException("از این لینک هیچ کانفیگ معتبری دریافت نشد. لینک را بررسی کنید و دوباره تلاش کنید.")
             }
+
+            // Always select the SepiPing subscription instead of a leftover default group.
+            setSelectedSubscriptionId(subscriptionId)
+            MmkvManager.decodeServerList(subscriptionId).firstOrNull()?.let { setSelectServer(it) }
 
             item.lastUpdated = System.currentTimeMillis()
             MmkvManager.encodeSubscription(subscriptionId, item)
