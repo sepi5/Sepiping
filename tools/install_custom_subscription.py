@@ -113,7 +113,22 @@ method = """    suspend fun addSubscriptionFromUrl(rawUrl: String): Boolean {
     }
 
 """
-s = s.substring(0,start) + method + s.substring(end)
+s = s[:start] + method + s[end:]
+vm.write_text(s, encoding="utf-8")
+
+# Mark the action as Activity-owned in the ViewModel's exhaustive action switch.
+if "MainAction.RefreshSepiPingSubscription," not in s:
+    anchor = """            is MainAction.AddSubscriptionFromLink,
+            is MainAction.EditServer -> {"""
+    if anchor not in s:
+        raise SystemExit("Cannot find ViewModel action switch anchor.")
+    s = s.replace(
+        anchor,
+        """            is MainAction.AddSubscriptionFromLink,
+            MainAction.RefreshSepiPingSubscription,
+            is MainAction.EditServer -> {""",
+        1,
+    )
 vm.write_text(s, encoding="utf-8")
 
 # Route the home-screen retry button to the dedicated downloader.
