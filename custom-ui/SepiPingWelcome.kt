@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,7 +27,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 @Composable
-fun SepiPingWelcomeDialog(onSubmit: (String) -> Unit) {
+fun SepiPingWelcomeDialog(
+    isLoading: Boolean,
+    errorMessage: String?,
+    onSubmit: (String) -> Unit
+) {
     var link by remember { mutableStateOf("") }
     val valid = link.trim().startsWith("https://", true) ||
         link.trim().startsWith("http://", true)
@@ -67,15 +72,19 @@ fun SepiPingWelcomeDialog(onSubmit: (String) -> Unit) {
                         autoCorrect = false
                     )
                 )
+                if (!errorMessage.isNullOrBlank()) {
+                    Text(errorMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
                 Button(
                     onClick = { onSubmit(link.trim()) },
-                    enabled = valid,
+                    enabled = valid && !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("ذخیره و نمایش سرورها")
+                    if (isLoading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    else Text("دریافت و بارگذاری سرورها")
                 }
                 Text(
-                    "لینک در حافظه رمزگذاری‌شده Android Keystore نگهداری می‌شود.",
+                    "تا زمانی که سرورها با موفقیت دریافت نشوند، وارد صفحه اتصال نخواهید شد.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
