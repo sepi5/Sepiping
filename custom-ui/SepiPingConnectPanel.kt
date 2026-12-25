@@ -47,6 +47,7 @@ fun SepiPingConnectPanel(
     servers: List<ServersCache>,
     selectedGuid: String?,
     isSmartConnecting: Boolean,
+    smartConnectError: String?,
     onSelectServer: (String) -> Unit,
     onConnect: () -> Unit,
     onSmartConnect: () -> Unit,
@@ -163,6 +164,14 @@ fun SepiPingConnectPanel(
         ) {
             TrafficCard("آپلود", uploadRate, Modifier.weight(1f))
             TrafficCard("دانلود", downloadRate, Modifier.weight(1f))
+        }
+
+        if (!smartConnectError.isNullOrBlank()) {
+            Text(
+                smartConnectError,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
 
         Button(
