@@ -11,23 +11,64 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: '30.0.16248370'
+
     steps:
       - name: Checkout SepiPing build configuration
         uses: actions/checkout@v4
 
-      - name: Checkout upstream v2rayNG source
+      - name: Checkout upstream v2rayNG source with submodules
         uses: actions/checkout@v4
         with:
           repository: 2dust/v2rayNG
           ref: master
           path: upstream
-          fetch-depth: 1
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+      - name: Install Android NDK
+        run: |
+          echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            --channel=0 --install "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build hev tunnel native library
+        working-directory: upstream
+        run: |
+          set -euo pipefail
+          bash compile-hevtun.sh
+          mkdir -p V2rayNG/app/libs
+          cp -r libs/. V2rayNG/app/libs/
+
+      - name: Find matching Xray library release
+        working-directory: upstream/AndroidLibXrayLite
+        run: |
+          set -euo pipefail
+          CURRENT_TAG="$(git describe --tags --exact-match)"
+          echo "Using AndroidLibXrayLite release: $CURRENT_TAG"
+          echo "CURRENT_TAG=$CURRENT_TAG" >> "$GITHUB_ENV"
+
+      - name: Download libv2ray AAR
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: '2dust/AndroidLibXrayLite'
+          tag: ${{ env.CURRENT_TAG }}
+          fileName: 'libv2ray.aar'
+          out-file-path: upstream/V2rayNG/app/libs/
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Brand application as SepiPing
         run: python3 tools/brand.py upstream
@@ -36,20 +77,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          WRAPPER="$(find upstream -type f -name gradlew -print -quit)"
-          if [ -z "$WRAPPER" ]; then
-            echo "Gradle wrapper not found in upstream source"
-            exit 1
-          fi
-          PROJECT_DIR="$(dirname "$WRAPPER")"
-          chmod +x "$WRAPPER"
-          cd "$PROJECT_DIR"
-          ./gradlew --no-daemon assembleDebug
+          cd upstream/V2rayNG
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug -PNDK_VERSION="$NDK_VERSION"
 
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: SepiPing-debug-apk
-          path: upstream/**/*.apk
+          path: upstream/V2rayNG/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
