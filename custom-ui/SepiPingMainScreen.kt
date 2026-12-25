@@ -34,7 +34,7 @@ fun MainScreen(
     val serverGroupState by mainViewModel.serverGroupState(uiState.selectedGroupId).collectAsStateWithLifecycle()
     val servers = serverGroupState.servers
 
-    LaunchedEffect(uiState.hasSubscription, uiState.selectedGroupId) {
+    LaunchedEffect(uiState.hasSubscription) {
         if (uiState.hasSubscription) {
             mainViewModel.setupGroupTab(forceRefresh = true).join()
         }
