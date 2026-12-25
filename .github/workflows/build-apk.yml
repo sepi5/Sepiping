@@ -13,6 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: '30.0.16248370'
+      RELEASE_TAG: v1.0.1
 
     steps:
       - name: Checkout SepiPing build configuration
@@ -70,8 +71,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Brand application as SepiPing
-        run: python3 tools/brand.py upstream
+      - name: Apply SepiPing branding and purple UI theme
+        run: |
+          python3 tools/brand.py upstream
+          python3 tools/apply_sepiping.py upstream
 
       - name: Build installable APK
         shell: bash
@@ -98,6 +101,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create v1.0.0 release-files/SepiPing.apk \
-            --title "SepiPing v1.0.0" \
-            --notes "SepiPing Android APK based on the upstream v2rayNG project. Includes the upstream VPN engine and supported protocols. This build is debug-signed for direct installation and testing."
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-files/SepiPing.apk --clobber
+          else
+            gh release create "$RELEASE_TAG" release-files/SepiPing.apk \
+              --title "SepiPing v1.0.1" \
+              --notes "SepiPing with the dedicated purple light/dark theme and Persian locale branding. VPN engine, supported protocols and subscription functionality are retained from upstream v2rayNG. Debug-signed APK for installation and testing."
+          fi
