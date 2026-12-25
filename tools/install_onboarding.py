@@ -408,6 +408,15 @@ if sub_screen.exists():
 
 
 
+
+# Remove subscription manager and backup/restore routes so users cannot add a second provider subscription.
+drawer = root / base / "ui/mobile/main/component/MainDrawer.kt"
+if drawer.exists():
+    drawer_text = drawer.read_text(encoding="utf-8")
+    drawer_text = drawer_text.replace("    MainDestination.Subscriptions,\\n", "", 1)
+    drawer_text = drawer_text.replace("    MainDestination.BackupRestore,\\n", "", 1)
+    drawer.write_text(drawer_text, encoding="utf-8")
+
 # SepiPing is a single-subscription client: remove profile import (+) and subscription group tabs.
 topbar = root / base / "ui/mobile/main/component/MainTopBar.kt"
 if topbar.exists():
