@@ -129,6 +129,35 @@ if "MainAction.RefreshSepiPingSubscription," not in s:
             is MainAction.EditServer -> {""",
         1,
     )
+# Restore cached profiles and refresh stale/empty subscription data after process restart.
+restore_anchor = """                syncSubscriptions()
+            } catch (cancelled: CancellationException)"""
+restore_replacement = """                syncSubscriptions()
+                val savedSubscription = MmkvManager.decodeSubscriptions()
+                    .firstOrNull { it.subscription.remarks == "SepiPing" }
+                if (SepiPingSecureStore.hasLink(app)) {
+                    val hasProfiles = savedSubscription?.let { sub ->
+                        MmkvManager.decodeServerList(sub.guid).any { guid ->
+                            MmkvManager.decodeServerConfig(guid) != null
+                        }
+                    } == true
+                    val lastUpdated = savedSubscription?.subscription?.lastUpdated ?: -1L
+                    if (!hasProfiles || lastUpdated <= 0L ||
+                        System.currentTimeMillis() - lastUpdated > 15L * 60L * 1000L) {
+                        refreshSepiPingSubscription()
+                    } else {
+                        setSelectedSubscriptionId(savedSubscription!!.guid)
+                        setupGroupTab(forceRefresh = true).join()
+                        _uiState.update {
+                            it.copy(hasSubscription = true, subscriptionSetupLoading = false)
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException)"""
+if "val savedSubscription = MmkvManager.decodeSubscriptions()" not in s:
+    if restore_anchor not in s:
+        raise SystemExit("Cannot find MainViewModel.initialize syncSubscriptions anchor.")
+    s = s.replace(restore_anchor, restore_replacement, 1)
 vm.write_text(s, encoding="utf-8")
 
 # Route the home-screen retry button to the dedicated downloader.
