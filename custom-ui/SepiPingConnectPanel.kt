@@ -133,7 +133,7 @@ fun SepiPingConnectPanel(
 
         Box {
             Surface(
-                modifier = Modifier.widthIn(min = 140.dp).height(46.dp).clickable { menuExpanded = true },
+                modifier = Modifier.widthIn(min = 140.dp).height(46.dp).clickable(enabled = !isConnected) { menuExpanded = true },
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
@@ -169,7 +169,7 @@ fun SepiPingConnectPanel(
                     Icon(
                         painter = painterResource(if (isConnected) R.drawable.ic_stop_24dp else R.drawable.ic_play_24dp),
                         contentDescription = if (isConnected) "قطع اتصال" else "اتصال",
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = if (isConnected) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(46.dp)
                     )
                 }
