@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -33,14 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ServersCache
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
@@ -61,12 +61,18 @@ fun SepiPingConnectPanel(
     val selected = servers.firstOrNull { it.guid == selectedGuid }
     val selectedName = selected?.profile?.remarks?.takeIf { it.isNotBlank() }
         ?: selected?.profile?.server?.takeIf { it.isNotBlank() }
-        ?: "سروری انتخاب نشده"
+        ?: "انتخاب سرور"
     var menuExpanded by remember { mutableStateOf(false) }
     var smartModeSelected by remember { mutableStateOf(false) }
     var uploadRate by remember { mutableLongStateOf(0L) }
     var downloadRate by remember { mutableLongStateOf(0L) }
-    var exitLocation by remember { mutableStateOf("موقعیت پس از اتصال نمایش داده می‌شود") }
+    var exitLocation by remember { mutableStateOf("پس از اتصال نمایش داده می‌شود") }
+
+    LaunchedEffect(servers, selectedGuid) {
+        if (selectedGuid.isNullOrBlank() && servers.isNotEmpty()) {
+            onSelectServer(servers.first().guid)
+        }
+    }
 
     LaunchedEffect(isConnected) {
         var previousTx = TrafficStats.getUidTxBytes(Process.myUid())
@@ -84,20 +90,20 @@ fun SepiPingConnectPanel(
 
     LaunchedEffect(isConnected) {
         if (!isConnected) {
-            exitLocation = "موقعیت پس از اتصال نمایش داده می‌شود"
+            exitLocation = "پس از اتصال نمایش داده می‌شود"
         } else {
-            exitLocation = "در حال شناسایی موقعیت سرور..."
+            exitLocation = "در حال شناسایی موقعیت..."
             exitLocation = withContext(Dispatchers.IO) {
                 runCatching {
                     val connection = URL("https://api.ip.sb/geoip").openConnection().apply {
                         connectTimeout = 5000
                         readTimeout = 5000
                     }
-                    val body = connection.getInputStream().bufferedReader().use { it.readText() }
-                    val json = JSONObject(body)
-                    val city = json.optString("city").takeIf { it.isNotBlank() }
-                    val country = json.optString("country").takeIf { it.isNotBlank() }
-                    listOfNotNull(city, country).joinToString("، ").ifBlank { "موقعیت نامشخص" }
+                    val json = JSONObject(connection.getInputStream().bufferedReader().use { it.readText() })
+                    listOfNotNull(
+                        json.optString("city").takeIf { it.isNotBlank() },
+                        json.optString("country").takeIf { it.isNotBlank() }
+                    ).joinToString("، ").ifBlank { "موقعیت نامشخص" }
                 }.getOrElse { "موقعیت سرور قابل دریافت نیست" }
             }
         }
@@ -106,87 +112,123 @@ fun SepiPingConnectPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-        ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Text(
-                    if (isConnected) "سرور متصل" else "سرور انتخابی",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium
-                )
-                Text(
-                    if (isConnected) exitLocation else if (smartModeSelected) "اتصال هوشمند" else selectedName,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
-            }
-        }
-
         Box {
             Surface(
-                modifier = Modifier.widthIn(min = 140.dp).height(46.dp).clickable(enabled = !isConnected) { menuExpanded = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp)
+                    .clickable(enabled = !isConnected && !isSmartConnecting) { menuExpanded = true },
                 shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 2.dp
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(if (smartModeSelected) "اتصال هوشمند" else "انتخاب سرور", style = MaterialTheme.typography.labelLarge)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            if (smartModeSelected) "حالت اتصال" else "سرور انتخابی",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            if (smartModeSelected) "اتصال هوشمند" else selectedName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
+                        )
+                    }
+                    Text("⌄", fontSize = 24.sp, color = MaterialTheme.colorScheme.primary)
                 }
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                modifier = Modifier.fillMaxWidth(0.88f)
+            ) {
                 DropdownMenuItem(
-                    text = { Text("اتصال هوشمند") },
+                    text = {
+                        Column {
+                            Text("اتصال هوشمند", fontWeight = FontWeight.SemiBold)
+                            Text("انتخاب خودکار بهترین سرور", style = MaterialTheme.typography.labelSmall)
+                        }
+                    },
                     onClick = {
                         smartModeSelected = true
                         menuExpanded = false
                     }
                 )
-                servers.forEach { server ->
+                if (servers.isNotEmpty()) {
+                    servers.forEach { server ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    server.profile.remarks.takeIf { it.isNotBlank() }
+                                        ?: server.profile.server.orEmpty().ifBlank { server.guid },
+                                    maxLines = 1
+                                )
+                            },
+                            onClick = {
+                                smartModeSelected = false
+                                onSelectServer(server.guid)
+                                menuExpanded = false
+                            }
+                        )
+                    }
+                } else {
                     DropdownMenuItem(
-                        text = {
-                            Text(
-                                server.profile.remarks.takeIf { it.isNotBlank() }
-                                    ?: server.profile.server.orEmpty().ifBlank { server.guid }
-                            )
-                        },
-                        onClick = {
-                            smartModeSelected = false
-                            onSelectServer(server.guid)
-                            menuExpanded = false
-                        }
+                        text = { Text("هنوز سروری بارگذاری نشده است") },
+                        enabled = false,
+                        onClick = {}
                     )
                 }
             }
         }
 
+        Spacer(Modifier.height(4.dp))
+
         Box(contentAlignment = Alignment.Center) {
             Surface(
-                modifier = Modifier.size(116.dp).clickable(enabled = !isSmartConnecting) {
-                    if (isConnected) onConnect() else if (smartModeSelected) onSmartConnect() else onConnect()
-                },
+                modifier = Modifier
+                    .size(184.dp)
+                    .shadow(18.dp, CircleShape)
+                    .clickable(
+                        enabled = !isSmartConnecting && (isConnected || servers.isNotEmpty())
+                    ) {
+                        if (isConnected) onConnect()
+                        else if (smartModeSelected) onSmartConnect()
+                        else onConnect()
+                    },
                 shape = CircleShape,
-                color = if (isConnected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                shadowElevation = 10.dp
+                color = if (isConnected) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.primary
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Icon(
                         painter = painterResource(if (isConnected) R.drawable.ic_stop_24dp else R.drawable.ic_play_24dp),
                         contentDescription = if (isConnected) "قطع اتصال" else "اتصال",
-                        tint = if (isConnected) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(46.dp)
+                        tint = if (isConnected) MaterialTheme.colorScheme.onError
+                            else MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(66.dp)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        if (isConnected) "قطع اتصال" else if (isSmartConnecting) "در حال بررسی" else "اتصال",
+                        color = if (isConnected) MaterialTheme.colorScheme.onError
+                            else MaterialTheme.colorScheme.onPrimary,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -196,28 +238,38 @@ fun SepiPingConnectPanel(
             when {
                 isSmartConnecting -> "در حال بررسی پینگ سرورها..."
                 isConnected -> "اتصال برقرار است"
-                else -> "برای اتصال ضربه بزنید"
+                servers.isEmpty() -> "در انتظار بارگذاری سرورها"
+                smartModeSelected -> "اتصال هوشمند انتخاب شده؛ برای شروع اتصال بزن"
+                else -> "برای اتصال، دکمه را لمس کن"
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
+        if (isConnected) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text("موقعیت خروجی", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(exitLocation, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TrafficCard("آپلود", uploadRate, Modifier.weight(1f))
             TrafficCard("دانلود", downloadRate, Modifier.weight(1f))
         }
 
         if (!smartConnectError.isNullOrBlank()) {
-            Text(
-                smartConnectError,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall
-            )
+            Text(smartConnectError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-
     }
 }
 
@@ -229,11 +281,11 @@ private fun TrafficCard(title: String, bytesPerSecond: Long, modifier: Modifier 
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 14.dp),
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.size(3.dp))
+            Spacer(Modifier.size(4.dp))
             Text(formatRate(bytesPerSecond), fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
     }
