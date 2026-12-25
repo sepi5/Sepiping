@@ -76,6 +76,9 @@ jobs:
           python3 tools/brand.py upstream
           python3 tools/apply_sepiping.py upstream
 
+      - name: Apply SepiPing branded dashboard
+        run: python3 tools/install_dashboard.py upstream
+
       - name: Build installable APK
         shell: bash
         run: |
