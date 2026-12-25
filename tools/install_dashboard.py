@@ -30,6 +30,33 @@ if "SepiPingHero(" not in text:
     text = text.replace(anchor, insertion, 1)
 main.write_text(text, encoding="utf-8")
 
+# Turn the upstream flat server rows into separated, rounded dashboard cards.
+server_list = repo / "V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/main/component/MainServerPager.kt"
+if server_list.exists():
+    rows = server_list.read_text(encoding="utf-8")
+    if "RoundedCornerShape(20.dp)" not in rows:
+        rows = rows.replace(
+            "import androidx.compose.foundation.shape.CircleShape",
+            "import androidx.compose.foundation.shape.CircleShape\nimport androidx.compose.foundation.shape.RoundedCornerShape",
+            1
+        )
+        anchor = """.fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .semantics {"""
+        card_style = """.fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerLow
+            )
+            .height(IntrinsicSize.Min)
+            .semantics {"""
+        if anchor not in rows:
+            raise SystemExit("Server row style insertion point changed; refusing partial card redesign.")
+        rows = rows.replace(anchor, card_style, 1)
+        server_list.write_text(rows, encoding="utf-8")
+
 fa = repo / "V2rayNG/app/src/main/res/values-fa/strings.xml"
 if fa.exists():
     strings = fa.read_text(encoding="utf-8")
