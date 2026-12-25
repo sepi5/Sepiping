@@ -190,6 +190,7 @@ if "smartConnectCallback?.let" not in s:
     fun triggerLocateSelectedServer()"""
     new = """            cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
+            reloadJob?.join()
             val callback = smartConnectCallback
             if (callback != null) {
                 val best = currentServers()
