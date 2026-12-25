@@ -69,7 +69,7 @@ fun SepiPingConnectPanel(
     var exitLocation by remember { mutableStateOf("پس از اتصال نمایش داده می‌شود") }
 
     LaunchedEffect(servers, selectedGuid) {
-        if (selectedGuid.isNullOrBlank() && servers.isNotEmpty()) {
+        if (servers.isNotEmpty() && servers.none { it.guid == selectedGuid }) {
             onSelectServer(servers.first().guid)
         }
     }
