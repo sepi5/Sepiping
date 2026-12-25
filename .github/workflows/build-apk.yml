@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: '30.0.16248370'
-      RELEASE_TAG: v1.0.1
+      RELEASE_TAG: v1.0.2
 
     steps:
       - name: Checkout SepiPing build configuration
@@ -108,6 +108,6 @@ jobs:
             gh release upload "$RELEASE_TAG" release-files/SepiPing.apk --clobber
           else
             gh release create "$RELEASE_TAG" release-files/SepiPing.apk \
-              --title "SepiPing v1.0.1" \
-              --notes "SepiPing with the dedicated purple light/dark theme and Persian locale branding. VPN engine, supported protocols and subscription functionality are retained from upstream v2rayNG. Debug-signed APK for installation and testing."
+              --title "SepiPing v1.0.2" \
+              --notes "SepiPing redesigned dashboard, rounded server cards, dedicated purple light/dark theme and Persian locale branding. VPN engine, supported protocols and subscription functionality are retained from upstream v2rayNG. Debug-signed APK for installation and testing."
           fi
