@@ -175,7 +175,7 @@ fun SepiPingConnectPanel(
         Box(contentAlignment = Alignment.Center) {
             Surface(
                 modifier = Modifier.size(116.dp).clickable(enabled = !isSmartConnecting) {
-                    if (smartModeSelected) onSmartConnect() else onConnect()
+                    if (isConnected) onConnect() else if (smartModeSelected) onSmartConnect() else onConnect()
                 },
                 shape = CircleShape,
                 color = if (isConnected) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
