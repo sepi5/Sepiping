@@ -322,4 +322,88 @@ if "SepiPingConnectPanel(" not in s:
 screen.write_text(s, encoding="utf-8")
 
 # Remove the old small hero insertion: the central dashboard panel is the primary home screen now.
-print("Installed verified subscription gate, retryable errors, smart-connect ping selection and central live-traffic connect panel.")
+
+# Disable Android backup for MMKV data and remove all visible profile export/share/edit entry points.
+manifest = root / "V2rayNG/app/src/main/AndroidManifest.xml"
+if manifest.exists():
+    xml = manifest.read_text(encoding="utf-8")
+    if "<application" in xml and "android:allowBackup=" not in xml:
+        xml = xml.replace("<application", '<application android:allowBackup="false"', 1)
+        manifest.write_text(xml, encoding="utf-8")
+
+server_list = root / base / "ui/mobile/main/component/MainServerPager.kt"
+rows = server_list.read_text(encoding="utf-8")
+share_edit_block = """                if (doubleColumnDisplay) {
+                    IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.size(36.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_more_vert_24dp),
+                            stringResource(R.string.acc_more),
+                            Modifier.size(24.dp)
+                        )
+                    }
+                } else {
+                    IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(36.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_share_24dp),
+                            stringResource(R.string.title_configuration_share),
+                            Modifier.size(24.dp)
+                        )
+                    }
+                    IconButton(onClick = { actions.edit(row.guid, row.profile) }, Modifier.size(36.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_edit_24dp),
+                            stringResource(R.string.acc_edit),
+                            Modifier.size(24.dp)
+                        )
+                    }
+                    IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(36.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_delete_24dp),
+                            stringResource(R.string.acc_delete),
+                            Modifier.size(24.dp)
+                        )
+                    }
+                }
+"""
+delete_only = """                IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(36.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_delete_24dp),
+                        stringResource(R.string.acc_delete),
+                        Modifier.size(24.dp)
+                    )
+                }
+"""
+if share_edit_block in rows:
+    rows = rows.replace(share_edit_block, delete_only, 1)
+server_list.write_text(rows, encoding="utf-8")
+
+import_menu = root / base / "ui/mobile/main/component/MainImportMenu.kt"
+if import_menu.exists():
+    menu_text = import_menu.read_text(encoding="utf-8")
+    menu_text = menu_text.replace(
+        "items = MainMoreMenuAction.entries,",
+        "items = MainMoreMenuAction.entries.filter { it != MainMoreMenuAction.ExportAll },",
+        1,
+    )
+    old_filter = "(includeManagementActions || action.isShareAction) && (!isComplexProfile || action.supportsComplexProfiles)"
+    new_filter = "includeManagementActions && !action.isShareAction && (!isComplexProfile || action.supportsComplexProfiles)"
+    menu_text = menu_text.replace(old_filter, new_filter)
+    import_menu.write_text(menu_text, encoding="utf-8")
+
+sub_screen = root / "V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/SubSettingActivity.kt"
+if sub_screen.exists():
+    sub_text = sub_screen.read_text(encoding="utf-8")
+    share_button = """                                            IconButton(onClick = {
+                                                shareTarget = Pair(subCache.guid, subCache.subscription.url)
+                                            }) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_share_24dp),
+                                                    contentDescription = stringResource(R.string.acc_share_subscription)
+                                                )
+                                            }
+"""
+    sub_text = sub_text.replace(share_button, "")
+    sub_screen.write_text(sub_text, encoding="utf-8")
+
+
+print("Installed verified subscription gate, retryable errors, smart-connect ping selection, central traffic dashboard and disabled export/share UI.")
