@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -39,6 +41,10 @@ import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ServersCache
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.URL
 import kotlin.math.max
 
 @Composable
@@ -59,6 +65,7 @@ fun SepiPingConnectPanel(
     var menuExpanded by remember { mutableStateOf(false) }
     var uploadRate by remember { mutableLongStateOf(0L) }
     var downloadRate by remember { mutableLongStateOf(0L) }
+    var exitLocation by remember { mutableStateOf("موقعیت پس از اتصال نمایش داده می‌شود") }
 
     LaunchedEffect(isConnected) {
         var previousTx = TrafficStats.getUidTxBytes(Process.myUid())
@@ -71,6 +78,27 @@ fun SepiPingConnectPanel(
             downloadRate = if (isConnected && rx >= 0L && previousRx >= 0L) max(0L, rx - previousRx) else 0L
             previousTx = tx
             previousRx = rx
+        }
+    }
+
+    LaunchedEffect(isConnected) {
+        if (!isConnected) {
+            exitLocation = "موقعیت پس از اتصال نمایش داده می‌شود"
+        } else {
+            exitLocation = "در حال شناسایی موقعیت سرور..."
+            exitLocation = withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = URL("https://api.ip.sb/geoip").openConnection().apply {
+                        connectTimeout = 5000
+                        readTimeout = 5000
+                    }
+                    val body = connection.getInputStream().bufferedReader().use { it.readText() }
+                    val json = JSONObject(body)
+                    val city = json.optString("city").takeIf { it.isNotBlank() }
+                    val country = json.optString("country").takeIf { it.isNotBlank() }
+                    listOfNotNull(city, country).joinToString("، ").ifBlank { "موقعیت نامشخص" }
+                }.getOrElse { "موقعیت سرور قابل دریافت نیست" }
+            }
         }
     }
 
@@ -94,7 +122,7 @@ fun SepiPingConnectPanel(
                     style = MaterialTheme.typography.labelMedium
                 )
                 Text(
-                    selectedName,
+                    if (isConnected) exitLocation else selectedName,
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -105,12 +133,12 @@ fun SepiPingConnectPanel(
 
         Box {
             Surface(
-                modifier = Modifier.size(66.dp).clickable { menuExpanded = true },
+                modifier = Modifier.widthIn(min = 140.dp).height(46.dp).clickable { menuExpanded = true },
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
