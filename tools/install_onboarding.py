@@ -92,14 +92,17 @@ if "suspend fun addSubscriptionFromUrl" not in s:
         val url = rawUrl.trim()
         _uiState.update { it.copy(subscriptionSetupLoading = true, subscriptionSetupError = null) }
         var subscriptionId: String? = null
+        var createdSepiPingSubscription = false
         try {
             if (!Utils.isValidUrl(url) ||
                 (!url.startsWith("https://", true) && !url.startsWith("http://", true))) {
                 throw IllegalArgumentException("لینک اشتراک معتبر نیست.")
             }
 
-            subscriptionId = MmkvManager.decodeSubscriptions()
-                .firstOrNull { it.subscription.remarks == "SepiPing" }?.guid ?: Utils.getUuid()
+            val existingSepiPingSubscription = MmkvManager.decodeSubscriptions()
+                .firstOrNull { it.subscription.remarks == "SepiPing" }
+            subscriptionId = existingSepiPingSubscription?.guid ?: Utils.getUuid()
+            createdSepiPingSubscription = existingSepiPingSubscription == null
             val item = SubscriptionItem(
                 remarks = "SepiPing",
                 url = url,
@@ -145,7 +148,7 @@ if "suspend fun addSubscriptionFromUrl" not in s:
         } catch (error: Exception) {
             pendingSepiPingSubscriptionUpdate?.cancel()
             pendingSepiPingSubscriptionUpdate = null
-            subscriptionId?.let { MmkvManager.removeSubscription(it) }
+            if (createdSepiPingSubscription) subscriptionId?.let { MmkvManager.removeSubscription(it) }
             SepiPingSecureStore.clear(app)
             runCatching { setupGroupTab(forceRefresh = true).join() }
             val message = when (error) {
