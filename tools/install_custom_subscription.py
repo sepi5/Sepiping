@@ -132,7 +132,13 @@ if "MainAction.RefreshSepiPingSubscription," not in s:
 # Restore cached profiles and refresh stale/empty subscription data after process restart.
 restore_anchor = """                syncSubscriptions()
             } catch (cancelled: CancellationException)"""
-restore_replacement = """                syncSubscriptions()
+restore_replacement = """                MmkvManager.decodeSubscriptions()
+                    .firstOrNull { it.subscription.remarks == "SepiPing" }
+                    ?.let { sub ->
+                        sub.subscription.autoUpdate = false
+                        MmkvManager.encodeSubscription(sub.guid, sub.subscription)
+                    }
+                syncSubscriptions()
                 val savedSubscription = MmkvManager.decodeSubscriptions()
                     .firstOrNull { it.subscription.remarks == "SepiPing" }
                 if (SepiPingSecureStore.hasLink(app)) {
