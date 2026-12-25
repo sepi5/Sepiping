@@ -143,4 +143,54 @@ text = text.replace(
 )
 menu.write_text(text, encoding="utf-8")
 
-print("Installed SepiPing first-run subscription URL flow and Keystore-backed encrypted URL copy.")
+
+# Prevent Android Auto Backup from copying MMKV subscription records to cloud/device backups.
+manifest = root / "V2rayNG/app/src/main/AndroidManifest.xml"
+if manifest.exists():
+    xml = manifest.read_text(encoding="utf-8")
+    if "<application" in xml and "android:allowBackup=" not in xml:
+        xml = xml.replace("<application", '<application android:allowBackup="false"', 1)
+        manifest.write_text(xml, encoding="utf-8")
+
+# Hide per-profile sharing/export controls from the consumer-facing server list.
+server_list = root / "V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/main/component/MainServerPager.kt"
+if server_list.exists():
+    rows = server_list.read_text(encoding="utf-8")
+    share_button = """                    IconButton(onClick = { actions.share(row.guid, row.profile) }, Modifier.size(36.dp)) {
+                        Icon(
+                            painterResource(R.drawable.ic_share_24dp),
+                            stringResource(R.string.title_configuration_share),
+                            Modifier.size(24.dp)
+                        )
+                    }
+"""
+    rows = rows.replace(share_button, "")
+    server_list.write_text(rows, encoding="utf-8")
+
+# Disable share/export actions in the per-server action sheet as well.
+import_menu = root / "V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/main/component/MainImportMenu.kt"
+if import_menu.exists():
+    menu_text = import_menu.read_text(encoding="utf-8")
+    old_filter = "(includeManagementActions || action.isShareAction) && (!isComplexProfile || action.supportsComplexProfiles)"
+    new_filter = "includeManagementActions && !action.isShareAction && (!isComplexProfile || action.supportsComplexProfiles)"
+    menu_text = menu_text.replace(old_filter, new_filter)
+    import_menu.write_text(menu_text, encoding="utf-8")
+
+# Hide subscription URL sharing from the subscription management screen.
+sub_screen = root / "V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/SubSettingActivity.kt"
+if sub_screen.exists():
+    sub_text = sub_screen.read_text(encoding="utf-8")
+    share_button = """                                            IconButton(onClick = {
+                                                shareTarget = Pair(subCache.guid, subCache.subscription.url)
+                                            }) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_share_24dp),
+                                                    contentDescription = stringResource(R.string.acc_share_subscription)
+                                                )
+                                            }
+"""
+    sub_text = sub_text.replace(share_button, "")
+    sub_screen.write_text(sub_text, encoding="utf-8")
+
+
+print("Installed SepiPing first-run subscription URL flow, Keystore-backed URL storage, and disabled export/share controls.")
